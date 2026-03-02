@@ -1,0 +1,9 @@
+# Build artifacts
+build/
+
+# CMakeCache.txt contains plaintext WiFi and MQTT credentials baked in at
+# configure time — never commit it.
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
