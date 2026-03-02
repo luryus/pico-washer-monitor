@@ -12,7 +12,11 @@ Firmware for the Raspberry Pi Pico W that monitors a washing machine via a SW180
 # Initialize Pico SDK submodule (first-time setup)
 git submodule update --init --recursive
 
-# Configure (WiFi/MQTT params are required compile-time defines)
+# Configure using the local preset (preferred — keeps credentials out of shell history)
+# Copy CMakeUserPresets.json.sample → CMakeUserPresets.json and fill in your values first
+cmake --preset local
+
+# Or configure manually with -D flags
 cmake -B build \
   -DWIFI_SSID="MyNetwork" \
   -DWIFI_PASS="password" \
@@ -24,7 +28,9 @@ cmake --build build
 # Output: build/washer_monitor.uf2 — flash via BOOTSEL mode
 ```
 
-Optional CMake flags: `-DMQTT_PORT=1883`, `-DMQTT_USER=`, `-DMQTT_PASS=`, `-DVIBRATION_STOP_TIMEOUT_MS=180000`, `-DVIBRATION_START_COUNT=5`
+All CMake variables: `WIFI_SSID`, `WIFI_PASS`, `MQTT_SERVER` (required); `MQTT_PORT=1883`, `MQTT_USER`, `MQTT_PASS`, `VIBRATION_STOP_TIMEOUT_MS=180000`, `VIBRATION_START_COUNT=5` (optional).
+
+`CMakeUserPresets.json` is gitignored. The sample file `CMakeUserPresets.json.sample` is checked in as a template.
 
 There are no unit tests or linting steps.
 

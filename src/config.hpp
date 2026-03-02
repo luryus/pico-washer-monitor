@@ -34,7 +34,7 @@
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-static constexpr uint     VIBRATION_GPIO             = 15;
+static constexpr uint     VIBRATION_GPIO             = 5;
 static constexpr uint32_t DEBOUNCE_MS                = 15;
 static constexpr uint32_t DONE_RESET_DELAY_MS        = 60000;   // 60 s
 static constexpr uint32_t WIFI_CONNECT_TIMEOUT_MS    = 30000;

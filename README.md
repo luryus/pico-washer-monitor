@@ -6,7 +6,7 @@ Raspberry Pi Pico W firmware that detects washing machine activity via a vibrati
 
 | Component | Connection |
 |---|---|
-| SW18015P vibration sensor | Signal → GP15, VCC → 3V3, GND → GND |
+| SW18015P vibration sensor | Signal → GP5, GND → GND |
 
 No external pull-up resistor is needed — the Pico's internal pull-up is enabled in software.
 
@@ -16,12 +16,23 @@ The pico-sdk is included as a git submodule.
 
 ```sh
 git submodule update --init --recursive
-cmake -B build \
-  -DWIFI_SSID="..." \
-  -DWIFI_PASS="..." \
-  -DMQTT_SERVER="192.168.x.x"
+```
+
+Copy the sample presets file and fill in your credentials:
+
+```sh
+cp CMakeUserPresets.json.sample CMakeUserPresets.json
+# edit CMakeUserPresets.json with your WiFi/MQTT details
+```
+
+Then configure and build using the `local` preset:
+
+```sh
+cmake --preset local
 cmake --build build
 ```
+
+`CMakeUserPresets.json` is gitignored so your credentials stay local. Alternatively, pass values directly with `-D` flags — see the Configuration section below.
 
 Flash `build/washer_monitor.uf2` to the Pico W in the usual way (BOOTSEL button).
 
