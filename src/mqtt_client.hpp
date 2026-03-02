@@ -7,9 +7,9 @@
 #include "lwip/ip_addr.h"
 #include "config.hpp"
 
-enum class MqttConnState { DISCONNECTED, CONNECTING, CONNECTED };
-
 class MqttClient {
+    enum class ConnState { DISCONNECTED, CONNECTING, CONNECTED };
+
 public:
     inline void connect() {
         _do_connect();
@@ -27,20 +27,20 @@ public:
     }
 
     inline bool is_connected() const {
-        return _conn_state == MqttConnState::CONNECTED;
+        return _conn_state == ConnState::CONNECTED;
     }
 
     // WiFi watchdog + reconnect backoff + flush pending publishes.
     inline void tick() {
         _maybe_reconnect();
-        if (_conn_state == MqttConnState::CONNECTED) {
+        if (_conn_state == ConnState::CONNECTED) {
             _flush_pending();
         }
     }
 
 private:
     mqtt_client_t *_client     = nullptr;
-    MqttConnState  _conn_state = MqttConnState::DISCONNECTED;
+    ConnState  _conn_state = ConnState::DISCONNECTED;
 
     struct Slot {
         bool pending  = false;
@@ -59,10 +59,10 @@ private:
         auto *self = static_cast<MqttClient *>(arg);
         if (status == MQTT_CONNECT_ACCEPTED) {
             LOGI("[MQTT] connected");
-            self->_conn_state = MqttConnState::CONNECTED;
+            self->_conn_state = ConnState::CONNECTED;
         } else {
             LOGW("[MQTT] connection lost/refused, status=%d", (int)status);
-            self->_conn_state = MqttConnState::DISCONNECTED;
+            self->_conn_state = ConnState::DISCONNECTED;
         }
         // LED is driven by WasherMonitor::update_led() every tick — no call needed here.
     }
@@ -70,7 +70,7 @@ private:
     static void _publish_cb(void *arg, err_t err) {
         if (err != ERR_OK) {
             LOGE("[MQTT] publish error: %d", (int)err);
-            static_cast<MqttClient *>(arg)->_conn_state = MqttConnState::DISCONNECTED;
+            static_cast<MqttClient *>(arg)->_conn_state = ConnState::DISCONNECTED;
         }
     }
 
@@ -89,7 +89,7 @@ private:
         cyw43_arch_lwip_end();
         if (e != ERR_OK) {
             LOGE("[MQTT] mqtt_publish returned %d", (int)e);
-            _conn_state = MqttConnState::DISCONNECTED;
+            _conn_state = ConnState::DISCONNECTED;
         }
     }
 
@@ -98,7 +98,7 @@ private:
             if (!s.pending) continue;
             _do_publish(s.topic, s.payload, s.retained);
             s.pending = false;
-            if (_conn_state != MqttConnState::CONNECTED) break;  // stop on failure
+            if (_conn_state != ConnState::CONNECTED) break;  // stop on failure
         }
     }
 
@@ -128,7 +128,7 @@ private:
         ci.client_pass = (strlen(MQTT_PASS) > 0) ? MQTT_PASS : nullptr;
 
         LOGI("[MQTT] connecting to %s:%d ...", MQTT_SERVER, MQTT_PORT);
-        _conn_state        = MqttConnState::CONNECTING;
+        _conn_state        = ConnState::CONNECTING;
         _last_mqtt_attempt = get_absolute_time();
 
         cyw43_arch_lwip_begin();
@@ -139,7 +139,7 @@ private:
 
         if (e != ERR_OK) {
             LOGE("[MQTT] mqtt_client_connect returned %d", (int)e);
-            _conn_state = MqttConnState::DISCONNECTED;
+            _conn_state = ConnState::DISCONNECTED;
         }
     }
 
@@ -153,7 +153,7 @@ private:
             _last_wifi_check = now;
             if (cyw43_wifi_link_status(&cyw43_state, CYW43_ITF_STA) < 0) {
                 LOGW("[WiFi] link lost, reconnecting...");
-                _conn_state = MqttConnState::DISCONNECTED;
+                _conn_state = ConnState::DISCONNECTED;
                 cyw43_arch_wifi_connect_timeout_ms(
                     WIFI_SSID, WIFI_PASS,
                     CYW43_AUTH_WPA2_AES_PSK,
@@ -161,7 +161,7 @@ private:
             }
         }
 
-        if (_conn_state == MqttConnState::DISCONNECTED) {
+        if (_conn_state == ConnState::DISCONNECTED) {
             if (absolute_time_diff_us(_last_mqtt_attempt, now) >
                     (int64_t)MQTT_RECONNECT_INTERVAL_MS * 1000)
             {

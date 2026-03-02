@@ -83,8 +83,8 @@ public:
 private:
     WasherState     _state          = WasherState::IDLE;
     uint32_t        _pulse_count    = 0;
-    alarm_id_t      _stop_alarm_id  = -1;
-    alarm_id_t      _done_reset_id  = -1;
+    volatile alarm_id_t _stop_alarm_id  = -1;   // written from alarm IRQ
+    volatile alarm_id_t _done_reset_id  = -1;   // written from alarm IRQ
     volatile bool   _stop_fired     = false;
     volatile bool   _done_reset_fired = false;
     absolute_time_t _last_toggle    = {};   // {} rather than nil_time (not constexpr)
@@ -92,6 +92,7 @@ private:
     MqttClient     *_mqtt           = nullptr;
 
     inline void _transition_to(WasherState next) {
+        if (!_mqtt) return;
         _state = next;
         switch (next) {
         case WasherState::IDLE:
