@@ -16,6 +16,7 @@ public:
 
     // Call when VibrationSensor::poll() returns true.
     inline void on_vibration() {
+        LOGD("Vibration detected");
         switch (_state) {
         case WasherState::IDLE:
             _pulse_count++;
